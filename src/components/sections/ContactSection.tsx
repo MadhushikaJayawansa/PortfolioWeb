@@ -70,9 +70,8 @@ export function ContactSection() {
       eyebrow="04 / Connect"
       title="Contact"
       subtitle="Send a message directly or connect via social links."
-      doodles
     >
-      <div className="grid gap-10 border-t border-border pt-8 lg:grid-cols-12">
+      <div className="grid gap-8 border-t border-border pt-6 lg:grid-cols-12">
         <form onSubmit={handleSubmit} className="space-y-4 lg:col-span-7">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
@@ -180,6 +179,16 @@ export function ContactSection() {
                   className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                 >
                   Kaggle ↗
+                </a>
+              )}
+              {env.owner.tableauUrl && (
+                <a
+                  href={env.owner.tableauUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                >
+                  Tableau Public ↗
                 </a>
               )}
               {githubUrl && (

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { X } from "lucide-react";
 import { MarkdownViewer } from "@/components/common/MarkdownViewer";
 import { SectionWrapper } from "@/components/common/SectionWrapper";
@@ -14,23 +15,22 @@ export function BlogsSection() {
   const [selectedBlog, setSelectedBlog] = useState<BlogItem | null>(null);
 
   return (
-    <SectionWrapper
-      id="blogs"
-      eyebrow="02 / Writing"
-      title="Analytics Blogs"
-      subtitle="Notes and deep dives synced from blogs.md."
-      doodles
-    >
+    <SectionWrapper id="blogs" eyebrow="02 / Writing" title="Blogs">
       {loading && <SectionSkeleton />}
       {error && <ErrorBanner message={error} onRetry={refetch} />}
 
       {data && blogs.length > 0 && (
         <div className="divide-y divide-border border-t border-border">
           {blogs.map((post, idx) => (
-            <article
+            <motion.article
               key={`${post.title}-${idx}`}
-              className="grid gap-3 py-6 sm:grid-cols-12 sm:items-baseline"
+              initial={{ opacity: 0, y: 12 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.2 }}
+              transition={{ duration: 0.35, delay: idx * 0.06 }}
+              className="group relative grid gap-3 py-4 transition-all duration-200 hover:pl-3 sm:grid-cols-12 sm:items-baseline"
             >
+              <span className="absolute top-4 bottom-4 left-0 w-0.5 scale-y-0 bg-chart-2 transition-transform duration-200 group-hover:scale-y-100" />
               <div className="font-mono text-xs text-muted-foreground sm:col-span-3">
                 <p>{post.date || "—"}</p>
                 <p className="mt-0.5 text-primary">{post.category}</p>
@@ -65,7 +65,7 @@ export function BlogsSection() {
                   </button>
                 )}
               </div>
-            </article>
+            </motion.article>
           ))}
         </div>
       )}

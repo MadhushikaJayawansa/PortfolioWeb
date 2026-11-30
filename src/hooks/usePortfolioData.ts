@@ -2,9 +2,11 @@ import { useCallback } from "react";
 import { useAsyncResource } from "@/hooks/useAsyncResource";
 import {
   fetchContentMarkdown,
+  fetchContentPdfInfo,
   fetchGithubProfile,
   fetchPublicProjects,
   fetchRepoReadme,
+  type ContentPdfInfo,
 } from "@/services/github";
 import type {
   AsyncState,
@@ -50,5 +52,10 @@ export function useProjectReadme(
   }, [repoName, defaultBranch]);
 
   return useAsyncResource(fetcher, Boolean(repoName));
+}
+
+export function useContentPdf(): AsyncState<ContentPdfInfo | null> {
+  const fetcher = useCallback(() => fetchContentPdfInfo(), []);
+  return useAsyncResource(fetcher);
 }
 

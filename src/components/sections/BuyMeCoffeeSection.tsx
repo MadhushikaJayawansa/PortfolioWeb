@@ -23,8 +23,12 @@ export function BuyMeCoffeeSection() {
             href={coffeeUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-sm font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-2 text-sm font-semibold text-primary underline-offset-4 hover:underline"
           >
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-primary" />
+            </span>
             Buy Me a Coffee ↗
           </a>
         ) : (
