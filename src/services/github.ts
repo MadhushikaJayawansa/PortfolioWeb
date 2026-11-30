@@ -16,6 +16,17 @@ interface CacheEntry<T> {
 }
 
 const memoryCache = new Map<string, CacheEntry<unknown>>();
+const inFlight = new Map<string, Promise<unknown>>();
+
+function deduplicate<T>(key: string, fn: () => Promise<T>): Promise<T> {
+  const existing = inFlight.get(key) as Promise<T> | undefined;
+  if (existing) return existing;
+  const promise = fn().finally(() => {
+    inFlight.delete(key);
+  });
+  inFlight.set(key, promise);
+  return promise;
+}
 
 function getCached<T>(key: string): T | null {
   const mem = memoryCache.get(key) as CacheEntry<T> | undefined;
@@ -70,22 +81,24 @@ async function fetchJson<T>(url: string, cacheKey: string): Promise<T> {
   const cached = getCached<T>(cacheKey);
   if (cached !== null) return cached;
 
-  const response = await fetch(url, { headers: getApiHeaders() });
-  if (!response.ok) {
-    if (response.status === 403 || response.status === 429) {
-      throw new Error(
-        "GitHub API rate limit reached. Try again later or configure VITE_GITHUB_TOKEN in .env.",
-      );
+  return deduplicate(cacheKey, async () => {
+    const response = await fetch(url, { headers: getApiHeaders() });
+    if (!response.ok) {
+      if (response.status === 403 || response.status === 429) {
+        throw new Error(
+          "GitHub API rate limit reached. Try again later or configure VITE_GITHUB_TOKEN in .env.",
+        );
+      }
+      if (response.status === 404) {
+        throw new Error(`GitHub resource not found (${url}).`);
+      }
+      throw new Error(`GitHub API request failed (${response.status}).`);
     }
-    if (response.status === 404) {
-      throw new Error(`GitHub resource not found (${url}).`);
-    }
-    throw new Error(`GitHub API request failed (${response.status}).`);
-  }
 
-  const data = (await response.json()) as T;
-  setCached(cacheKey, data);
-  return data;
+    const data = (await response.json()) as T;
+    setCached(cacheKey, data);
+    return data;
+  });
 }
 
 export async function fetchGithubProfile(): Promise<GithubUserProfile> {
@@ -110,18 +123,20 @@ export async function fetchContentMarkdown(filePath: string): Promise<string> {
   const cached = getCached<string>(cacheKey);
   if (cached !== null) return cached;
 
-  const rawUrl = `${GITHUB_RAW_BASE}/${encodeURIComponent(username)}/${encodeURIComponent(contentRepo)}/${encodeURIComponent(contentBranch)}/${cleanPath}`;
-  const response = await fetch(rawUrl);
+  return deduplicate(cacheKey, async () => {
+    const rawUrl = `${GITHUB_RAW_BASE}/${encodeURIComponent(username)}/${encodeURIComponent(contentRepo)}/${encodeURIComponent(contentBranch)}/${cleanPath}`;
+    const response = await fetch(rawUrl);
 
-  if (!response.ok) {
-    throw new Error(
-      `Could not load "${cleanPath}" from ${username}/${contentRepo} (${response.status}).`,
-    );
-  }
+    if (!response.ok) {
+      throw new Error(
+        `Could not load "${cleanPath}" from ${username}/${contentRepo} (${response.status}).`,
+      );
+    }
 
-  const text = await response.text();
-  setCached(cacheKey, text);
-  return text;
+    const text = await response.text();
+    setCached(cacheKey, text);
+    return text;
+  });
 }
 
 export async function fetchPublicProjects(): Promise<ProjectItem[]> {
@@ -196,5 +211,38 @@ export async function fetchRepoReadme(
   const text = await apiRes.text();
   setCached(cacheKey, text);
   return text;
+}
+
+export interface ContentPdfInfo {
+  name: string;
+  downloadUrl: string;
+}
+
+/**
+ * Finds the first .pdf file in the root of the portfolio content repository.
+ */
+export async function fetchContentPdfInfo(): Promise<ContentPdfInfo | null> {
+  assertConfigured();
+  const { username, contentRepo, contentBranch } = env.github;
+  const cacheKey = `pdf_info_${username}_${contentRepo}_${contentBranch}`;
+  const cached = getCached<ContentPdfInfo | null>(cacheKey);
+  if (cached !== null) return cached;
+
+  const url = `${GITHUB_API_BASE}/repos/${encodeURIComponent(username)}/${encodeURIComponent(contentRepo)}/contents?ref=${encodeURIComponent(contentBranch)}`;
+  const files = await fetchJson<Array<{ name: string; download_url: string | null; type: string }>>(
+    url,
+    `contents_${username}_${contentRepo}_${contentBranch}`,
+  );
+
+  const pdfFile = files.find(
+    (f) => f.type === "file" && f.name.toLowerCase().endsWith(".pdf") && f.download_url,
+  );
+
+  const result = pdfFile && pdfFile.download_url
+    ? { name: pdfFile.name, downloadUrl: pdfFile.download_url }
+    : null;
+
+  setCached(cacheKey, result);
+  return result;
 }
 

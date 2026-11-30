@@ -110,7 +110,7 @@ export function AnalyticsScrollStory() {
     <section
       id="analytics-story"
       ref={containerRef}
-      className="relative h-[380vh]"
+      className="relative h-[300vh]"
     >
       <div className="sticky top-0 flex h-screen w-full items-center justify-center overflow-hidden">
         {/* State 0: Blank screen with single floating dot in center */}

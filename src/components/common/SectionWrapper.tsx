@@ -27,10 +27,10 @@ export function SectionWrapper({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.15 }}
       transition={{ duration: 0.4, ease: "easeOut" }}
-      className={cn("relative px-6 py-16", className)}
+      className={cn("relative px-6 py-10", className)}
     >
       <div className="relative z-10">
-        <div className="mb-8 space-y-1.5">
+        <div className="mb-5 space-y-1">
           {eyebrow && (
             <p className="font-mono text-xs font-semibold uppercase tracking-wider text-primary">
               {eyebrow}
